@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@tailwind utilities;
+
+@layer utilities {
+  .nav-btn {
+    @apply hover:underline hover:text-olive-500 
+  }
+  hr { 
+    @apply my-2 mx-4 bg-zinc-900
+  }
+  p { 
+    @appy text-sm
+  }
+  a {
+    @apply underline
+  }
+}
+
+

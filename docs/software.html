@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shine Chang</title>
+    <meta name="description" content="Shine Chang Portfolio">
+    
+    <!-- Link to your external stylesheet -->
+    <link rel="stylesheet" href="output.css">
+</head>
+<body class="py-8 mx-auto max-w-192 ">
+
+  <!-- Header Section -->
+  <header>
+    <div class="flex items-center">
+      <img src="marisa-down.gif" class="h-24" style="aspect-ratio: 4/3">
+      <a href='#'><h1 class="text-3xl font-bold">Shine Chang</h1></a>
+      <div class="flex-grow"></div>
+      
+      <nav class="flex gap-4">
+        <a class="nav-btn" href="./home.html">about</a>
+        <a class="nav-btn" href="./formula.html">formula</a>
+        <a class="nav-btn" href="./hardware.html">hardware</a>
+        <a class="nav-btn" href="./software.html">software</a>
+        <a class="nav-btn" href="https://github.com/shine00chang">github</a>
+      </nav>
+    </div>
+    <hr/>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="min-h-[80vh]">
+    <h2 class='text-lg font-bold'>Software Projects</h2>
+
+<p class="text-sm">
+In another world I'm a software engineer? maybe. <br/>
+Though I choose a different discipline, software is still cool to me, and there's a lot more I want to learn. <br/>
+Here are some things I've worked on so far.
+</p>  
+
+<hr/>
+
+<div>
+  <div class="my-2">
+    <a href="https://github.com/shine00chang/Cilantro" class="underline text-2xl font-semibold">
+      Cilantro 
+    </a><br/>
+    <p class="text-sm">
+    A compiler that compiles my own Rust-like scripting language to WASM. <br/>
+    Fundamentally, it is a SLR(1) compiler-compiler written in Rust<br/>
+    The story of this project was, I had the ambitious idea of writing my own compiler, and started hacking along with what I had already known, but that obviously didn't end well.<br/>
+    Feeling disappointed at this defeat, I realized that I probably should read some books about compilers first. The most helpful resource I found and used was Stanford's CS143 Compilers class's <a class="underline" href="https://web.stanford.edu/class/archive/cs/cs143/cs143.1128/">open notes</a>. From this and many other sources I learned the gist of parser theory and compiler-compiler implementation.
+    <br/>
+
+    This project was named "cilantro" because the previous attempt was named "parsley."
+    </p>
+  </div>
+
+  <div>
+    <a href="https://github.com/shine00chang/argon" class="underline text-2xl font-semibold">
+      Argon
+    </a><br/>
+    <p class="text-sm">
+    A competitive programming online judger (OJ), built as a distributed, microservice-based cloud service. <br/>
+    The core functions had be built by Harry Chen before me, I was handed it to build the front-end and the few bits of remaining infrastructure, and of course to deploy it for competitions.<br/>
+    I learned a lot about distributed systems' design and considerations. Also got a lot of hands-on experience deploying the services (and scared when 500+ people depending on it T-T).<br/> 
+    This service is built for and used by <a href="https://www.teamscode.org/">Teamscode</a>, but organizations like Competitive Programming Initiative (known for <a href="https://usaco.guide/">USACO guide</a>) has used it for their own contests.
+    </p>
+  </div>
+</div>
+
+  </main>
+
+  <!-- Footer Section -->
+  <footer>
+    <div class="text-sm">
+      <hr/>
+      <p>&copy; 2026 Shine Chang. All rights reserved.</p>
+      <p>contact at shinec@g.ucla.edu</p>
+    </div>
+  </footer>
+
+  <!-- External JavaScript linked at the bottom for optimized page load speed -->
+  <script src="main.js"></script>
+</body>
+</html>
+
