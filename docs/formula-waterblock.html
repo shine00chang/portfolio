@@ -1,13 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shine Chang</title>
-    <meta name="description" content="Shine Chang Portfolio">
-    
-    <!-- Link to your external stylesheet -->
-    <link rel="stylesheet" href="output.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shine Chang</title>
+  <meta name="description" content="Shine Chang Portfolio">
+  
+  <!-- Link to your external stylesheet -->
+  <link rel="stylesheet" href="output.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+
+  <style>
+    body{
+      font-family: 'Poppins', sans-serif;
+    }
+    img{
+      max-width: 40vw; /* Scaling stays inside the parent box */
+      height: auto;    /* Automatically calculates proportional height */
+    }
+  </style>
+
 </head>
 <body class="py-8 mx-auto max-w-192 ">
 
@@ -32,17 +47,89 @@
   <!-- Main Content Area -->
   <main class="min-h-[70vh]">
     <h1 class="text-xl font-bold">
-  Liquid Cooling Design
+  Waterblock Design
 </h1>
 
-Coming Soon!
+<p class="text-zinc-600 italic text-xs">
+8/29/2026
+</p>
+
+<div class="text-sm">
+I designed a custom water block for a small 100W load, with the primary objective being to minimize the head loss across the block. <br/>
+I'll breif the context and justification, but the point of this write-up is about the theoretical steps in the design of the block.
+
+<div class="flex">
+<img style="max-width: 25vw; height: auto;" src="waterblock1.jpg">
+<img style="max-width: 25vw; height: auto;" src="waterblock2.jpeg">
+</div>
+
+<div class="text-lg font-bold my-2">Context</div>
+For our Mk.11 car (2025-2026), our GLV (Grounded Low Voltage) system was powered by our High Voltage Pack via a step-down converter.<br/>
+The <span class="relative inline-block group">
+    <u>step-down converter's</u> 
+    <!-- Tooltip Box -->
+    <span class="absolute bottom-full mb-2 hidden flex-col items-center group-hover:flex left-1/2 -translate-x-1/2">
+      <span class="relative z-10 p-2 text-xs bg-slate-100 border border-1 rounded-md shadow-lg whitespace-nowrap">
+        We used Vicor's DCM4623xD2K13E0y7z
+      </span>
+    </span>
+</span> peak specification was 500W.
+The component's efficiency was around 90% or more, so there'll be a ~50W load to manage.
+The original concept was to use an off-the-shelf PC CPU water block with the converter. 
+<br/><br/>
+But this original design was way unrefined for our use. 
+Firstly, we determined the total GLV draw would be around ~400W.
+This may seem like sizable margin from the 500W rating, but checking the de-rating curve, the converter will derate to below 400W capacity past 50C surface temperature. 
+Our coolant is designed to run at 50C, per motor requirements, so this would mean the water block had to have minimal heat transfer resistance, and furthermore, comfortably dissipate 40W of heat.
+<br/><br/>
+We attempted to emprically test for the water block's coefficients and performance, but we could not devise an adequate setup easily. 
+Furthermore, we found that the water block's hydraulic resistance was way to high. at our 6LPM flow, it measured 1.6bar of head loss. Our system was designed around 1.2bar head loss.
+<br/><br/>
+At this point, I felt that because the heat load was so low, it was possible to make a very simple straight-tube waterblock that could handle this load.
+Also, this single-diameter canal-like water block would have minimal hydraulic resistance, with the majority probably from the reducers at the inlet and outlet of the piece. 
+So, I set out to determine its feasibility and make one.
+<br/>
+
+<div class="text-lg font-bold my-2">Design: Process</div>
+The requirements are: 45C coolant, 6LPM flow, 100W load, and 0.2bar head loss.<br/>
+Fundamentally, I need to calculate two things: the heat transfer coefficient of water flowing through a circular tube of some diameter, and the head loss of this cirucular tube at that diameter and length.
+<br/><br/>
+To translate the heat transfer coefficient to a simpler, definite requirement, what we really needed was a temperature drop less than 5C between the block and water. This would mean running the coolant at 45C should get us a block and converter surface temp of 50C at max.
+<br/><br/>
+The length is essentially fixed. Because of the form of the step-down converter and our enclosure packaging, I essentially had to use a horse-shoe shaped flow on top of the converter, so the length would be a little under twice the length of the converter. I used a length of 3.5".<br/>
+<br/>
+So, the design parameter is tube diameter, and the metrics to plot are temperature drop required for 100W transfer and head loss, both of which are functions of flow. <br/>
+Below is this graph.
+<img src="waterblock-graph.png">
+
+So, we can see that bore diameters in the range of 0.2" to 0.3" all satisfy the thermal requirement of &lt;5C dT, with marginal gain for smaller bore.<br/>
+Ultimately, I picked a 0.25" bore, as a middle ground for thermal and hydraulic requirements.
+
+<div class="text-lg font-bold my-2">Design: Theory</div>
+In the process I simply said "calculate the heat transfer coefficient," but how can we do this?
+<br/><br/>
+Since this is a simple case of internal convection in a tube, the answer can be found in textbooks.The textbook UCLA uses is THIS ONE, for anyone interested. <br/>
+The relevant correlation I used is the Gnielinski correlation. I'll leave the explaination to the textbooks.
+
+<div class="text-lg font-bold my-2">Machining & Build</div>
+The block was made water-tight using a polycarbonate lid over the canals, and a o-ring seated in a groove cut into the lid. The fittings were attached via NPT threads.
+
+<div class="text-lg font-bold my-2">Results</div>
+The block's head loss was tested and clocked in at 0.1bar, as expected. The seal quality was also tested (since this o-ring method was new for our team), and held up over extended run. <br/><br/>
+Unfortunately, due to electrical issues before competition (which I honestly am not too sure about), the step-down converter system was scrapped for an external GLV battery solution. <br/>
+This unfortunately meant the block was not used in competition.
+<br/><br/>
+Sadge, but thats okay! At least now we know how to make our own water block if we really need it.<br/>
+It was also awesome to CNC machine my own shiny aluminum block. And engrave a seal on it.
+
+</div>
 
   </main>
 
   <!-- Footer Section -->
   <footer>
-    <div class="text-sm">
-      <hr/>
+    <hr/>
+    <div class="text-sm text-zinc-500">
       <p>&copy; 2026 Shine Chang. All rights reserved.</p>
       <p>contact at shinec@g.ucla.edu</p>
     </div>
