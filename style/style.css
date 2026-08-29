@@ -12,7 +12,6 @@
     @appy text-sm
   }
   a {
-    @apply underline
   }
   br {
     @apply my-1
