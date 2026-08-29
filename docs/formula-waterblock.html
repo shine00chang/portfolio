@@ -46,11 +46,11 @@
 
   <!-- Main Content Area -->
   <main class="min-h-[70vh]">
-    <h1 class="text-xl font-bold">
+    <h1 class="text-2xl font-bold">
   Waterblock Design
 </h1>
 
-<p class="text-zinc-600 italic text-xs">
+<p class="text-zinc-600 italic text-xs mb-4">
 8/29/2026
 </p>
 
@@ -91,13 +91,16 @@ So, I set out to determine its feasibility and make one.
 <br/>
 
 <div class="text-lg font-bold my-2">Design: Process</div>
-The requirements are: 45C coolant, 6LPM flow, 100W load, and 0.2bar head loss.<br/>
-Fundamentally, I need to calculate two things: the heat transfer coefficient of water flowing through a circular tube of some diameter, and the head loss of this cirucular tube at that diameter and length.
+The requirements are: 45C coolant, 6LPM flow, 100W load, and &lt;0.2bar head loss.<br/><br/>
+Fundamentally, I need to calculate two things: the temperature difference between coolant and block to transfer 100W for a tube of some length and diameter, and the head loss of this cirucular tube at that diameter and length.
 <br/><br/>
-To translate the heat transfer coefficient to a simpler, definite requirement, what we really needed was a temperature drop less than 5C between the block and water. This would mean running the coolant at 45C should get us a block and converter surface temp of 50C at max.
+To obtain this "temperature drop" number, we solve for the more fundamental "heat transfer coefficient." This number relates temperature difference (C) to heat transfered (W).
 <br/><br/>
-The length is essentially fixed. Because of the form of the step-down converter and our enclosure packaging, I essentially had to use a horse-shoe shaped flow on top of the converter, so the length would be a little under twice the length of the converter. I used a length of 3.5".<br/>
-<br/>
+Since this is a simple case of internal convection in a tube, textbook correlations can give us the coefficient.The textbook UCLA uses is <i>Fundamentals of Heat and Mass Transfer</i>, by Bergman and Lavine. <br/>
+The relevant correlation I used is the Gnielinski correlation. I'll leave the explaination and nuances to the textbooks, but fundamentally, what we need to know is that this transfer coefficient can be approximated with geometric and phyiscal parameters.
+<br/><br/>
+The length is essentially fixed. Because of the form of the step-down converter and our enclosure packaging, I essentially had to use a horse-shoe shaped flow on top of the converter, so the length would be a little under twice the length of the converter. I used a length of 3.5".
+<br/><br/>
 So, the design parameter is tube diameter, and the metrics to plot are temperature drop required for 100W transfer and head loss, both of which are functions of flow. <br/>
 Below is this graph.
 <img src="waterblock-graph.png">
@@ -105,14 +108,10 @@ Below is this graph.
 So, we can see that bore diameters in the range of 0.2" to 0.3" all satisfy the thermal requirement of &lt;5C dT, with marginal gain for smaller bore.<br/>
 Ultimately, I picked a 0.25" bore, as a middle ground for thermal and hydraulic requirements.
 
-<div class="text-lg font-bold my-2">Design: Theory</div>
-In the process I simply said "calculate the heat transfer coefficient," but how can we do this?
-<br/><br/>
-Since this is a simple case of internal convection in a tube, the answer can be found in textbooks.The textbook UCLA uses is THIS ONE, for anyone interested. <br/>
-The relevant correlation I used is the Gnielinski correlation. I'll leave the explaination to the textbooks.
 
 <div class="text-lg font-bold my-2">Machining & Build</div>
-The block was made water-tight using a polycarbonate lid over the canals, and a o-ring seated in a groove cut into the lid. The fittings were attached via NPT threads.
+The block was made water-tight using a polycarbonate lid over the canals, and a o-ring seated in a groove cut into the lid. The fittings were attached via NPT threads.<br/><br/>
+I also made sure to add some delicious chamfers to the part.
 
 <div class="text-lg font-bold my-2">Results</div>
 The block's head loss was tested and clocked in at 0.1bar, as expected. The seal quality was also tested (since this o-ring method was new for our team), and held up over extended run. <br/><br/>

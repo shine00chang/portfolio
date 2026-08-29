@@ -17,6 +17,9 @@
   br {
     @apply my-1
   }
+  .date {
+    @apply text-zinc-600 italic text-xs
+  }
 }
 
 
