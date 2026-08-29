@@ -17,10 +17,6 @@
     body{
       font-family: 'Poppins', sans-serif;
     }
-    img{
-      max-width: 40vw; /* Scaling stays inside the parent box */
-      height: auto;    /* Automatically calculates proportional height */
-    }
   </style>
 
 </head>
@@ -45,12 +41,125 @@
   </header>
 
   <!-- Main Content Area -->
-  <main class="min-h-[70vh]">
-    <h1 class="text-xl font-bold">
-  Liquid Cooling Design
+  <main class="min-h-[70vh] text-sm">
+    <h1 class="text-2xl font-bold">
+  Liquid Cooling Design - The Theory
 </h1>
 
-Coming Soon!
+<p class="text-zinc-600 italic text-xs mb-4">
+8/29/2026
+</p>
+
+The goal of the page is to describe the theoretical process and maths to design a liquid cooling loop for formula SAE electric use. I will keep this discussion as general as possible, and document process more than specifics. 
+Consequently, this page will not discuss the concerns in actually building coolant loops. This will be left for another article.
+
+
+<div class="text-lg font-bold my-2">Context</div>
+Liquid cooling in Formula electric usually involves two things: motors and motor controllers (inverters). The two typical types of drivetrains are hub motors and single rear motor. <br/>
+UCLA's team currently uses a single motor, and so this article will discuss using our setup as the example.<br/>
+We use the EMRAX 228 motor. It requires 6LPM flow at 50C, with a loss of 0.5bar. <br/>
+We use the CM200DX inverter. It requires 12LPM flow at 80C, with a loss of 0.3bar. <br/>
+
+
+<div class="text-lg font-bold my-2">1: Requirements</div>
+First step is to find your system requirements. This means <span class="relative inline-block group">
+    <u>component</u> 
+    <!-- Tooltip Box -->
+    <span class="absolute bottom-full mb-2 hidden flex-col items-center group-hover:flex left-1/2 -translate-x-1/2">
+      <span class="relative z-10 p-2 text-xs bg-slate-100 border border-1 rounded-md shadow-lg whitespace-nowrap">
+        motor and inverter
+      </span>
+    </span>
+</span> coolant temperature requirements and flow rates.
+<br/><br/>
+Usually, it is obvious and easy to use manufacturer specifications, but sometimes, it <i>may</i> be okay to deviate from them.
+<br/>
+For example, from what I've learned from other schools (UMaryland), they run &lt;12LPM on their CM200DX, IIRC they used 8LPM, and this was justified from experimentation. <br/>
+In my opinion, deviating from spec's is always okay, though you better find ways to prove that its okay, or just copy from someone who verified it XD.
+
+<div class="text-lg font-bold my-2">2: Routing</div>
+At this point, you should have flow rate targets to hit. <br/>
+Next step is to route these components in such a way that you will get your target flow.<br/>
+Note that your loop also involves a radiator, or multiple. The radiator, motor, and inverter will be the three "major" components in the hydraulic analysis.
+<br/><br/>
+But before I continue, a brief on fluid mechanics.
+
+<div class="text-lg font-bold my-2">2a: Fluid Mechanics & Solving for Flow</div>
+Flow and pressure are like current and voltage. Pressure, is the volume density of energy, actually, and the flow is a consequence of a <i>difference</i> in this energy.<br/>
+The key consequence to remember is that pressure drop across a component is a function of flow. Much like how voltage drop across a resistor is a function of current. <br/>
+Different to voltage though, is that pressure scales to flow squared, or,<br/> Pressure: f(flow) = K * flow ^ 2
+<br/><br/>
+So, the fundamental physical parameter of components is NOT a single "pressure drop", but rather this "hydraulic resistance."
+<img style="width: 40vw;" src="cooling-component-curves.png">
+
+Pumps on the other hand, are "pressure sources," much like how a battery is a voltage source.<br/>
+However pumps are not as perfect as batteries, their added pressure decreases as flow increases. You can find this curve on datasheets:
+<img src="cooling-pump.png">
+
+So, when solving for flow of a series of pumps and resistive components, the task translates to:<br/>
+<i>find some flow V where 0 = sum( pump_pressure(V) ) - sum( component_pressure(V) )</i><br/>
+I wrote an object-oriented python script to handle this solving. Object-oriented so that we can plug and play around with routings.
+
+<div class="text-lg font-bold my-2">2b: Back to Routing</div>
+So back to routing, the task is essentially to find resistnaces of your components and plug in different pumps and their curves to find one that produces a desirable flow. Bonus points if the power draw is low. <br/>
+In my case, this is what my component selector outputted:<br/>
+<i>the format is (flow (LPM), power (W), fan (CFM))</i>
+<img style="width: 60vw" src="cooling-selection.png">
+
+Radiator selection will be discussed later, but inspecting the pump columns, we see that the winning design is EBP-40, since it has the lowest power demand while still dishing out &gt;8LPM. 
+
+
+<div class="text-lg font-bold my-2">2c: Other Considerations</div>
+The optimal solution may not always be to put all components in a single loop, in series. I also investigated putting motor and inverter on their separate loops, or a branch flow (which I won't talk about here). 
+This is also common in hub motor designs, many schools run a left/right split on their loop.
+<img style="width: 60vw" src="cooling-selection2.png">
+I dropped this design because it did not have compelling energy savings (though the fans will end up drawing less),
+and it would inevitably introduce more parts and weight.
+
+<div class="text-lg font-bold my-2">3: Thermals</div>
+With thermal analysis, the key requirement is the input heat and coolant temperature. The given parameter is coolant flow (obtained in the previous step), the main design parameter is radiator geometry, with the performance metric being mass air flow required to hit the temperature target at that heat load.
+
+so fundamentally, how do i find the heat rejected?
+
+As you would imagine, this is a classic problem
+
+<div class="text-lg font-bold my-2">3a: Theory, NTU effectiveness</div>
+Again, the details and nuances will be left to the texts, but a brief is given here.<br/><br/>
+Semantically, automotive radiators’ canonical name is “cross flow heat exchanger.”<br/><br/>
+It exchanges heat between to fluids, so naturally we can imagine that the heat transfered be a function of the temperature and flow of both fluids, that is,<br/><br/>
+<i>Heat: f(T_hot, Q_hot, T_cold, Q_cold)</i>
+<br/><br/>
+Where <i>hot</i> and <i>cold</i> refer to coolant and air respectively, and T and Q refer to temperature and volume flow respectively.
+<br/><br/>
+
+Turns out, there is an established classic method for this. it is called the NTU-effectiveness method.<br/>
+Fundamentally, it calculates the “effectiveness” of a HX from those parameters and physical properties (which i omitted for simplicity), where “effectiveness” represents the theoretical maximum heat that could be transferred.<br/>
+Theres this “theoretical max” because, recalling that heat transferred is a function of temperature difference, there is a limit to how much the energy the fluids can exchange before their temperatures become identical.<br/><br/>
+
+<div class="text-lg font-bold my-2">3b: Applying the theory</div>
+Using UCLA’s case, our requirement is 50C coolant at 1.8kW, with flow at 8LPM.<br/><br/>
+
+Recall the functions four parameters and single output, we know heat and T_hot from requirements, we know Q_hot from fluid analysis and T_cold is simply ambient temperature, approximated to be 25C. So, we can simply solve for the fifth variable, Q_cold.<br/>
+I wrote a python script that implements NTU, and another that solves for Q_cold using it for some radiator and loop flow.<br/>
+<i>Recall, the third parameter in the cell is the required air flow in CFM.</i>
+<img style="width: 60vw" src="cooling-selection.png">
+Here's a plot of loop performance over air flow. Recall that creating this function is fundamentally how it solves for Q_cold.
+<img style="width: 60vw" src="cooling-ntu.png">
+
+So, now we can know what flow across the radiator we need for some combination. All thats left is to find a fan to meet this spec.
+
+<div class="text-lg font-bold my-2">4: Fans</div>
+fans are fundamentally air pumps, so the things i said about the “pump curve” and “pressure source” apply here too.<br/>
+The resistance in this case, is the radiator, but this time the resistance from air flowing through its fins, not its internal pipes.<br/>
+This is somewhat difficult to measure, using my best tests and knowledge, im expecting 20mmH2O over our BlackIce GTX280.<br/>
+In any case, just shop for fans with the lowest power draw that combine to your required CFM at your expected head loss.<br/>
+
+<div class="text-lg font-bold my-2">5: Afterword</div>
+At this point, the key components are all determined and theoretically proven. The core of the cooling loop is complete.
+Of course, there are some nuances to the build and construction of such a cooling loop on the car, but those mechanical concerns I'll leave for another article.
+<br/><br/>
+The code I used for these steps aren't complicated, but I don't imagine this be easy to write for someone without extensive experience in software and OOP. I'd imagine its mainly mechanical background engineers working on this anyways. <br/>
+Hope this helps. I'll find a way to include my scripts on this website sometime.
 
   </main>
 
