@@ -46,11 +46,11 @@ The key consequence to remember is that pressure drop across a component is a fu
 Different to voltage though, is that pressure scales to flow squared, or,<br/> Pressure: f(flow) = K * flow ^ 2
 <br/><br/>
 So, the fundamental physical parameter of components is NOT a single "pressure drop", but rather this "hydraulic resistance."
-<img style="width: 40vw;" src="cooling-component-curves.png">
+<img style="width: 40vw;" src="./static/cooling-component-curves.png">
 
 Pumps on the other hand, are "pressure sources," much like how a battery is a voltage source.<br/>
 However pumps are not as perfect as batteries, their added pressure decreases as flow increases. You can find this curve on datasheets:
-<img src="cooling-pump.png">
+<img src="./static/cooling-pump.png">
 
 So, when solving for flow of a series of pumps and resistive components, the task translates to:<br/>
 <i>find some flow V where 0 = sum( pump_pressure(V) ) - sum( component_pressure(V) )</i><br/>
@@ -60,7 +60,7 @@ I wrote an object-oriented python script to handle this solving. Object-oriented
 So back to routing, the task is essentially to find resistnaces of your components and plug in different pumps and their curves to find one that produces a desirable flow. Bonus points if the power draw is low. <br/>
 In my case, this is what my component selector outputted:<br/>
 <i>the format is (flow (LPM), power (W), fan (CFM))</i>
-<img style="width: 60vw" src="cooling-selection.png">
+<img style="width: 60vw" src="./static/cooling-selection.png">
 
 Radiator selection will be discussed later, but inspecting the pump columns, we see that the winning design is EBP-40, since it has the lowest power demand while still dishing out &gt;8LPM. 
 
@@ -68,7 +68,7 @@ Radiator selection will be discussed later, but inspecting the pump columns, we 
 <div class="text-lg font-bold my-2">2c: Other Considerations</div>
 The optimal solution may not always be to put all components in a single loop, in series. I also investigated putting motor and inverter on their separate loops, or a branch flow (which I won't talk about here). 
 This is also common in hub motor designs, many schools run a left/right split on their loop.
-<img style="width: 60vw" src="cooling-selection2.png">
+<img style="width: 60vw" src="./static/cooling-selection2.png">
 I dropped this design because it did not have compelling energy savings (though the fans will end up drawing less),
 and it would inevitably introduce more parts and weight.
 
@@ -98,9 +98,9 @@ Using UCLA’s case, our requirement is 50C coolant at 1.8kW, with flow at 8LPM.
 Recall the functions four parameters and single output, we know heat and T_hot from requirements, we know Q_hot from fluid analysis and T_cold is simply ambient temperature, approximated to be 25C. So, we can simply solve for the fifth variable, Q_cold.<br/>
 I wrote a python script that implements NTU, and another that solves for Q_cold using it for some radiator and loop flow.<br/>
 <i>Recall, the third parameter in the cell is the required air flow in CFM.</i>
-<img style="width: 60vw" src="cooling-selection.png">
+<img style="width: 60vw" src="./static/cooling-selection.png">
 Here's a plot of loop performance over air flow. Recall that creating this function is fundamentally how it solves for Q_cold.
-<img style="width: 60vw" src="cooling-ntu.png">
+<img style="width: 60vw" src="./static/cooling-ntu.png">
 
 So, now we can know what flow across the radiator we need for some combination. All thats left is to find a fan to meet this spec.
 

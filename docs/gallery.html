@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shine Chang</title>
+  <meta name="description" content="Shine Chang Portfolio">
+  
+  <!-- Link to your external stylesheet -->
+  <link rel="stylesheet" href="output.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+
+  <style>
+    body{
+      font-family: 'Poppins', sans-serif;
+    }
+  </style>
+
+</head>
+<body class="py-8 mx-auto max-w-192 ">
+
+  <!-- Header Section -->
+  <header>
+    <div class="flex items-center">
+      <img src="./static/marisa-down.gif" class="h-24" style="aspect-ratio: 4/3">
+      <a href='./index.html'><h1 class="text-3xl font-bold">Shine Chang</h1></a>
+      <div class="flex-grow"></div>
+      
+      <nav class="flex gap-4">
+        <a class="nav-btn" href="./gallery.html">gallery</a>
+        <a class="nav-btn" href="./formula.html">formula</a>
+        <a class="nav-btn" href="./hardware.html">hardware</a>
+        <a class="nav-btn" href="./software.html">software</a>
+        <a class="nav-btn" href="https://github.com/shine00chang">github</a>
+      </nav>
+    </div>
+    <hr/>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="min-h-[70vh] text-sm prose dark:prose-invert max-w-none">
+  <!-- Inject marked.parse(...) output here -->
+</article>
+    <!-- PhotoSwipe CSS (adjust path if serving from node_modules or /static) -->
+    <link rel="stylesheet" href="./photoswipe.css" />
+
+    <!-- 4-column masonry container: equal widths, natural aspect-ratio heights -->
+    <div id="pswp-gallery" class="not-prose columns-3 gap-4">
+      <a
+          href="./gallery/waterblock1.jpg"
+          data-pswp-width="3913"
+          data-pswp-height="3828"
+          target="_blank"
+          class="block mb-4 break-inside-avoid"
+        >
+          <img
+            src="./gallery/waterblock1.jpg"
+            alt="waterblock1"
+            width="3913"
+            height="3828"
+            loading="lazy"
+            class="w-full h-auto block"
+          />
+        </a>
+<a
+          href="./gallery/waterblock2.jpeg"
+          data-pswp-width="2447"
+          data-pswp-height="2053"
+          target="_blank"
+          class="block mb-4 break-inside-avoid"
+        >
+          <img
+            src="./gallery/waterblock2.jpeg"
+            alt="waterblock2"
+            width="2447"
+            height="2053"
+            loading="lazy"
+            class="w-full h-auto block"
+          />
+        </a>
+    </div>
+
+    <script type="module">
+      import PhotoSwipeLightbox from './photoswipe-lightbox.esm.js';
+
+      const lightbox = new PhotoSwipeLightbox({
+        gallery: '#pswp-gallery',
+        children: 'a',
+        pswpModule: () => import('./photoswipe.esm.js')
+      });
+      lightbox.init();
+    </script>
+  </main>
+
+  <!-- Footer Section -->
+  <footer>
+    <hr/>
+    <div class="text-sm text-zinc-500">
+      <p>&copy; 2026 Shine Chang. All rights reserved.</p>
+      <p>contact at shinec@g.ucla.edu</p>
+    </div>
+  </footer>
+
+  <!-- External JavaScript linked at the bottom for optimized page load speed -->
+  <script src="main.js"></script>
+</body>
+</html>
+

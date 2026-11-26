@@ -1,18 +1,85 @@
 import fs from 'node:fs/promises';
+import { join, dirname, parse, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { join, dirname } from 'node:path';
 
+import { imageSize } from 'image-size';
 import { marked } from 'marked';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const templatePath = join(__dirname, 'src/app.html');
-const buildDir = join(__dirname, 'docs');
-const srcDir = join(__dirname, 'src');
-const pagesDir = join(__dirname, 'src/pages');
+const buildDir     = join(__dirname, 'docs');
+const srcDir       = join(__dirname, 'src');
+const pagesDir     = join(__dirname, 'src/pages');
 
 console.log('template: ', templatePath);
 console.log('build dir: ', buildDir);
 console.log('source dir: ', srcDir);
+
+/**
+ * Generates the HTML body for a PhotoSwipe gallery from a directory of images.
+ * @param {string} staticDir - File system path to your /static folder (e.g., './static')
+ * @returns {string} HTML string to inject into your page template
+ */ 
+async function make_gallery(staticDir) {
+  const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif']);
+  const files = await fs.readdir(staticDir);
+
+  console.log(files)
+  const items = await Promise.all(files
+    .filter((file) => IMAGE_EXTENSIONS.has(extname(file).toLowerCase()))
+    .sort()
+    .map(async file => {
+      const filePath = join(staticDir, file);
+      const buffer = await fs.readFile(filePath);
+      const { width, height } = imageSize(buffer);
+
+      // Ensure forward slashes for web URLs
+      const alt = parse(file).name.replace(/[-_]/g, ' ');
+      const url = "./" + filePath; // Github pages routing
+
+      return `
+        <a
+          href="${url}"
+          data-pswp-width="${width}"
+          data-pswp-height="${height}"
+          target="_blank"
+          class="block mb-4 break-inside-avoid"
+        >
+          <img
+            src="${url}"
+            alt="${alt}"
+            width="${width}"
+            height="${height}"
+            loading="lazy"
+            class="w-full h-auto block"
+          />
+        </a>
+      `.trim();
+    }));
+
+  const body = items.join('\n');
+
+  return `
+    <!-- PhotoSwipe CSS (adjust path if serving from node_modules or /static) -->
+    <link rel="stylesheet" href="./photoswipe.css" />
+
+    <!-- 4-column masonry container: equal widths, natural aspect-ratio heights -->
+    <div id="pswp-gallery" class="not-prose columns-3 gap-4">
+      ${body}
+    </div>
+
+    <script type="module">
+      import PhotoSwipeLightbox from './photoswipe-lightbox.esm.js';
+
+      const lightbox = new PhotoSwipeLightbox({
+        gallery: '#pswp-gallery',
+        children: 'a',
+        pswpModule: () => import('./photoswipe.esm.js')
+      });
+      lightbox.init();
+    </script>
+  `.trim();
+}
 
 async function build() {
   console.log('\nbuilding...');
@@ -32,6 +99,10 @@ async function build() {
     console.error('Error managing build directory:', err);
     return;
   }
+
+  // 1a. Copy all images and assets from /static into /docs/static
+  await fs.cp('./static', './docs/static', { recursive: true });
+  await fs.cp('./gallery', './docs/gallery', { recursive: true });
 
   // 2. Get template
   let app;
@@ -97,6 +168,27 @@ async function build() {
     console.log('build done.');
   } catch (err) {
     console.error('Error processing pages:', err);
+  }
+
+  // 6. Build Gallery
+  try {
+    console.log('[gallery] start')
+    // Copy PhotoSwipe assets into /static so the browser can load them directly
+    await fs.copyFile('./node_modules/photoswipe/dist/photoswipe.css', join(buildDir, 'photoswipe.css'));
+    await fs.copyFile('./node_modules/photoswipe/dist/photoswipe-lightbox.esm.js', join(buildDir, 'photoswipe-lightbox.esm.js'));
+    await fs.copyFile('./node_modules/photoswipe/dist/photoswipe.esm.js', join(buildDir, 'photoswipe.esm.js'));
+
+    console.log('[gallery] photoswipe source copied')
+
+    const gallery = await make_gallery('./gallery', '');
+    const page = template(gallery);
+
+    console.log('[gallery] gallery generated')
+
+    await fs.writeFile('./docs/gallery.html', page);
+    console.log('[gallery] done')
+  } catch (err) {
+    console.error('Error building gallery: ', err);
   }
 }
 

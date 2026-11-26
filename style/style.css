@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 @tailwind utilities;
+@source "./build.js";
 
 @layer utilities {
   .nav-btn {
