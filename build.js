@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 
+import { marked } from 'marked';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const templatePath = join(__dirname, 'src/app.html');
 const buildDir = join(__dirname, 'docs');
@@ -55,22 +57,44 @@ async function build() {
   // 5. Get pages and write them
   try {
     const files = await fs.readdir(pagesDir);
-    console.log('detected files ', files);
 
-    const promises = files.map(path =>
+    const files_html = files.filter(file => file.endsWith(".html"));
+    const files_md   = files.filter(file => file.endsWith(".md"));
+
+    // Handle markdown files
+    console.log('detected MD files ', files_md);
+    await Promise.all(files_md.map(async path => {
+      console.log(`[${path}] reading... `);
+      const file = await fs.readFile(join(pagesDir, path), { encoding: 'utf8' })
+
+      console.log(`[${path}] invoking marked.js... `);
+      const html = marked.parse(file)
+
+      console.log(`[${path}] templating... `);
+      const page = template(html);
+
+      // write file to directory
+      console.log(`[${path}] writing... `);
+      await fs.writeFile(join(buildDir, path.replace('.md', '.html')), page);
+    }))
+
+    // Handle html files
+    console.log('detected HTML files ', files_html);
+    await Promise.all(files_html.map(async path => {
+      console.log(`[${path}] reading... `);
       fs.readFile(join(pagesDir, path), { encoding: 'utf8' })
         .then(async file => {
-          console.log('templating ', path);
+          
+          console.log(`[${path}] templating... `);
           const page = template(file);
 
           // write file to directory
-          console.log('adding ', path);
+          console.log(`[${path}] writing... `);
           await fs.writeFile(join(buildDir, path), page);
         })
-    );
+    }));
 
-    await Promise.all(promises);
-    console.log('built.');
+    console.log('build done.');
   } catch (err) {
     console.error('Error processing pages:', err);
   }

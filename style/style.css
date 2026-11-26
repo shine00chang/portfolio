@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 @tailwind utilities;
 
 @layer utilities {
@@ -20,5 +21,3 @@
     @apply text-zinc-600 italic text-xs
   }
 }
-
-
