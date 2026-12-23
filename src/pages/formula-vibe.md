@@ -1,6 +1,8 @@
 # Vibrations and Electrical Enclosures
 *With worked example of BFR MK12 high-voltage electrical enclosure*
 
+*I'm still working on this page.*
+
 ## Protecting the Boards: Modeling
 The main concern for PCBs with vibration is surface mounted devices shearing off with the board flexture and displacement.
 Let Z be the displacement amplitude in inches, Steinberg's emprical formula for the allowable 3-sigma displacement is
@@ -17,14 +19,14 @@ Where<br>
 This can be taken as the deflection limit.
 
 The displacement under operation can be estimated with Miles' equation.
-Let `G_in(f)` be the acceleration of the system at frequency `f`, and let `G_RMS` be the RMS frequency over the broadband random excitation.
+Let `G_in(f)` be the acceleration of the system at frequency `f`, `G_RMS` be the RMS frequency over the broadband random excitation,
+`f_board` be the natural frequency of the board, and `fn` be the natural frequency of the mount.
+
 Mile's equation claims:
 ```
-G_RMS = sqrt( 0.5 * pi * fn * Q * G_in(fn) )
+G_RMS = sqrt( 0.5 * pi * f_n * Q * G_in(f_n) )
 
-Z_RMS = sqrt( Q * G_in(fn) / (32 * pi^3 * fn^3) )
-or
-Z_RMS = 9.81 * G_RMS / ( 2pi * fn )^2
+Z_RMS = 9.81 * G_RMS / ( 2pi * f_board )^2
 ```
 
 Quick note on the intuition:
@@ -128,6 +130,56 @@ The natural frequency `fn` of the walls and and lid can be trivially found throu
 Before we perform the calculation, we must first identify the operating vibration frequency distribution of the car.
 Automotive vibrations can be referenced from **ISO-16750-3**, however these are for consumer, road-going cars, 
 not necessarily single-seater race cars. Accelerometer data would be highly helpful here, though this is not available to me at the time of writing.
+
+For our purposes, I'm going to place the frequency at 150Hz.
+
+For aluminum 5052-H32, taking parameters:
+```
+fn = 150 [Hz]
+a = 0.3  [m]
+b = 0.46 [m]
+E = 70.3 [GPa]
+rho = 2670 [kg/m^3]
+v = 0.33
+
+lambda = ~57
+
+fn = lambda / (2pi a^2) h sqrt(E / ( 12 rho (1-v^2) ))
+h = fn 2pi a^2 / (lambda sqrt(E / ( 12 rho (1-v^2) )))
+h = fn / lambda * 7.42 * 1e-4
+h = 2 [mm]
+```
+
+Moving on to the board mounting.
+The board is `h = 1.6mm` thick and its longest edge is `B = 200mm`.
+The largest package we'll assume is `L = 20mm` and lets assume position factor `r = 1` and package factor `C = 2`. 
+Using Steinberg's emprical limit (in mm)
+`
+Z_allowable = 0.0282 * 200 / (2 * 1 * 1.6 * sqrt(20))
+Z_allowable = 0.39 mm
+`
+We also need the natural frequency of the board. We consider it as a fix-free-fix-free plate.
+```
+E = 18 [GPa]
+v = 0.15
+h = 1.6 [mm]
+a = 200 [mm]
+b = 200 [mm]
+rho = 1850 [kg/m3]
+
+D = E h^3 / (12 (1-v^2))
+D = 6.29 [Nm]
+
+f_board = 0.5 pi sqrt( D/ (rho h) ) ( 1/a^2 + 1/b^2 )
+f_board = 114Hz
+```
+
+Then we use this to find the allowable `G_RMS` post-mounts.
+Note that we take Z_allowable / 3 since allowable should be compared with the 3-sigma deflection
+`
+G_RMS = Z_allowable / 3 (2pi * f_board) / 9.81
+`
+
 
 I will claim the highest frequency operation to be from the motor, which at its peak of 6000 RPM would mean 100Hz rotation.
 To claim that the highest frequency produced by the motor is the frequency of is rotation is also suspicious.
