@@ -30,7 +30,7 @@ First, identify the key design parameters:
 
 Then, some pretty deterministic design parameters
 - backiron thickness: sized to stay under magnetic saturation
-- body thickness: sized to resist deflection under static axial load from magnet and cores
+- body thickness: sized to resist deflection under gallery axial load from magnet and cores
 - bearing: axial load rating
 - lamination thickness: Just to prevent eddy current losses. AI says to stay under the "skin depth" of the material, which is a function of magnetic field frequency.
 
@@ -41,6 +41,14 @@ Then, some pretty deterministic design parameters
 Below is the transformation process from design parameters to performance and other deterministic parameters.
 
 ```mermaid
+---
+config:
+  theme: default
+  themeCSS: |
+    & {
+      background-color: #ffffff;
+    }
+---
 flowchart TD
   I[Current] --> gauge
   N[Turns] --> gauge[Wire Gauge]
@@ -51,7 +59,7 @@ flowchart TD
   FEMM --> psi([Flux Linkage]) 
   FEMM --> L([Inductance]) 
   FEMM --> t_bi[Backiron Thickness]
-  FEMM --> B_g[average static air gap flux]
+  FEMM --> B_g[average gallery air gap flux]
 
   I --> T0
   psi --> T0{{Holding Torque}}
@@ -60,7 +68,7 @@ flowchart TD
   e --> T{{Motor Torque Curve}}
   L --> T
 
-  B_g --> Fa{{Static Axial Force}}
+  B_g --> Fa{{gallery Axial Force}}
 
 ```
 
@@ -74,9 +82,9 @@ This I call the `search` step.
 
 For this, I also wanted to see the general sensitivty to parameters. I created a `search-post` program to project the outputs over one input axis, and observe the M dimensions' sensitivity.
 
-!(motor-4)
-!(motor-5)
-!(motor-6)
+![](./gallery/motor-4.png)
+![](./gallery/motor-5.png)
+![](./gallery/motor-6.png)
 
 **Analysis Notes:**
 
@@ -119,9 +127,11 @@ Few things worth noting:
 - Worried about fits (which may mess up the precious air gap) So I designed the printed parts to not sit flush on its neighboring parts but only have a few points of contact that locates.
 - I will rely on adhesives for magnet, coil, and backiron assembly.
 
-!(motor1.png)
-!(motor2.png)
-!(motor3.png)
+<div class="flex overflow-x-scroll overflow-x-hidden w-full" >
+<img src="./gallery/motor-1.png" width="400">
+<img src="./gallery/motor-2.png" width="400">
+<img src="./gallery/motor-3.png" width="400">
+</div>
 
 
 ### Build

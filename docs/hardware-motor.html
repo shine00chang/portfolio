@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shine Chang</title>
+  <meta name="description" content="Shine Chang Portfolio">
+  
+  <!-- Link to your external stylesheet -->
+  <link rel="stylesheet" href="output.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+
+  <style>
+    body{
+      font-family: 'Poppins', sans-serif;
+    }
+  </style>
+
+</head>
+<body class="py-8 mx-auto max-w-192 ">
+
+  <!-- Header Section -->
+  <header>
+    <div class="flex items-center">
+      <img src="./static/marisa-down.gif" class="h-24" style="aspect-ratio: 4/3">
+      <a href='./index.html'><h1 class="text-3xl font-bold">Shine Chang</h1></a>
+      <div class="flex-grow"></div>
+      
+      <nav class="flex gap-4">
+        <a class="nav-btn" href="./gallery.html">gallery</a>
+        <a class="nav-btn" href="./formula.html">formula</a>
+        <a class="nav-btn" href="./hardware.html">hardware</a>
+        <a class="nav-btn" href="./software.html">software</a>
+        <a class="nav-btn" href="https://github.com/shine00chang">github</a>
+      </nav>
+    </div>
+    <hr/>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="min-h-[70vh] text-sm prose dark:prose-invert max-w-none">
+  <!-- Inject marked.parse(...) output here -->
+</article>
+    <h1>Axial Flux Motor</h1>
+<p>I started seeing <a href="https://www.youtube.com/watch?v=3bp78Y_Filc">people</a> make axial flux motors on my feed, 
+so I started looking into what goes into the design and wanted to make one myself.</p>
+<h3>Scope</h3>
+<p>I did not have a intended application for this motor, but I wanted to do the analysis, and then test it to check my model.
+I&#39;ll need to make a dynamometer next, but not in the scope of this project.</p>
+<p><strong>Requirements</strong>:</p>
+<p>My powersupply is rated for 30V 10A, so I&#39;ll target a <em>300W</em> input power, <em>250W</em> output power.</p>
+<p>For safety and being an amateur motor, I&#39;ll limit myself to <em>5000RPM</em>.</p>
+<p>For no particular reason, I decided my target holding torque should be <em>0.5Nm</em> at 10A.</p>
+<h3>Analysis</h3>
+<p>First, identify the key design parameters:</p>
+<ul>
+<li>pole &amp; slot count: &quot;winding factor,&quot; how much flux leakage from inherent misalignment</li>
+<li>air gap: ideally minimal but fabrication limits</li>
+<li>coil turns: inductance</li>
+<li>wire gauge: joule losses and heat</li>
+<li>steel or air core: making laminations is not easy, maybe I can skip it?</li>
+<li>radius: magnet and coil area</li>
+<li>magnet thickness</li>
+<li>coil thickness: changes inductance</li>
+</ul>
+<p>Then, some pretty deterministic design parameters</p>
+<ul>
+<li>backiron thickness: sized to stay under magnetic saturation</li>
+<li>body thickness: sized to resist deflection under gallery axial load from magnet and cores</li>
+<li>bearing: axial load rating</li>
+<li>lamination thickness: Just to prevent eddy current losses. AI says to stay under the &quot;skin depth&quot; of the material, which is a function of magnetic field frequency.</li>
+</ul>
+<p><strong>Some arbitrary choices</strong>:</p>
+<ul>
+<li>Settled on 12 slot 10 pole per AI recommendation. Has a good winding factor at 0.933.</li>
+<li>Limited myself to 3mm air gap.</li>
+</ul>
+<p>Below is the transformation process from design parameters to performance and other deterministic parameters.</p>
+<pre class="mermaid not-prose">---
+config:
+  theme: default
+  themeCSS: |
+    &amp; {
+      background-color: #ffffff;
+    }
+---
+flowchart TD
+  I[Current] --&gt; gauge
+  N[Turns] --&gt; gauge[Wire Gauge]
+
+  Geometry --&gt; FEMM[\FEMM/]
+  N --&gt; FEMM
+  I --&gt; FEMM
+  FEMM --&gt; psi([Flux Linkage]) 
+  FEMM --&gt; L([Inductance]) 
+  FEMM --&gt; t_bi[Backiron Thickness]
+  FEMM --&gt; B_g[average gallery air gap flux]
+
+  I --&gt; T0
+  psi --&gt; T0{{Holding Torque}}
+  psi --&gt; e([Back EMF])
+
+  e --&gt; T{{Motor Torque Curve}}
+  L --&gt; T
+
+  B_g --&gt; Fa{{gallery Axial Force}}
+
+</pre>
+<p>This is a N-dimension input, M-dimension output function. There is some subset of outputs that are acceptable to us.
+The hexagonal blocks are these M axes. The circular blocks are just intermediate values.
+This I call the <code>sim</code> step.</p>
+<p>My general approach is implement this function, and then generate a n-dimension &quot;meshgrid&quot; of parameters and run it through the function.
+Then, just select an option that works out well enough with favorable parameters.
+This I call the <code>search</code> step.</p>
+<p>For this, I also wanted to see the general sensitivty to parameters. I created a <code>search-post</code> program to project the outputs over one input axis, and observe the M dimensions&#39; sensitivity.</p>
+<p><img src="./gallery/motor-4.png" alt="">
+<img src="./gallery/motor-5.png" alt="">
+<img src="./gallery/motor-6.png" alt=""></p>
+<p><strong>Analysis Notes:</strong></p>
+<p>Flux Linkage:</p>
+<ul>
+<li>Flux linkage is the amount of flux passing through one phase&#39;s coils.</li>
+<li>Multiplied by the electrical frequency gives you the EMF on the phase.</li>
+</ul>
+<p>Back EMF &amp; Torque curve:</p>
+<ul>
+<li>Changing magnetic fields produce an EMF on the conductor, in this case a highly coupled coil.</li>
+<li>At some point this EMF makes it so that the supply voltage is no longer capable of driving the maximum current through the coil.</li>
+<li>Naturally, this reduction in current reduces the torque produced.</li>
+<li>Strictly speaking, the flux linkage will decrease as the coils become less powered, but that would require re-simulating at every current, so I skipped it. I assumed the torque was still proportional to the max flux linkage.</li>
+<li>Also, inductance contributes to this problem as well. Its not a simple sum because the phases are actually 90degrees apart. I may attach notes on this later.</li>
+<li>Solving for this current at every RPM produces the torque curve.</li>
+</ul>
+<p><strong>Selected Parameters:</strong></p>
+<ul>
+<li>Radius = 50mm</li>
+<li>Coil thickness = 10mm</li>
+<li>Magnet thickness = 0.125&quot; (cost reasons)</li>
+<li>Lamination thickness = 30 thou (0.35mm is the ideal, but I just used send-cut-send&#39;s minimum 1008 Steel thickness)</li>
+<li>Turns = 13</li>
+<li>Air gap = 3mm</li>
+<li>Stator backiron thickness = 3mm</li>
+<li>Rotor backiron thickness = 4mm</li>
+<li>Wire gauge = 18AWG</li>
+</ul>
+<p><strong>Expected Performance:</strong></p>
+<ul>
+<li>Axial Load = 360 N</li>
+<li>Phase Inductance = 48 uH</li>
+<li>B_g (first coil, no load) = 0.486 T</li>
+<li>Holding torque = 0.56 Nm</li>
+<li>free speed = 4417 RPM </li>
+<li>Torque derate corner:	4187 RPM</li>
+</ul>
+<h3>Design</h3>
+<p>Nothing special here.
+Few things worth noting:</p>
+<ul>
+<li>Two bearings because I&#39;m concerned axial load (which becomes moment at the bearing) will cause the stator and rotor to close the air gap.</li>
+<li>Worried about fits (which may mess up the precious air gap) So I designed the printed parts to not sit flush on its neighboring parts but only have a few points of contact that locates.</li>
+<li>I will rely on adhesives for magnet, coil, and backiron assembly.</li>
+</ul>
+<div class="flex overflow-x-scroll overflow-x-hidden w-full" >
+<img src="./gallery/motor-1.png" width="400">
+<img src="./gallery/motor-2.png" width="400">
+<img src="./gallery/motor-3.png" width="400">
+</div><h3>Build</h3>
+<p>Still working on building it! Soon:tm:</p>
+
+  </main>
+
+  <!-- Footer Section -->
+  <footer>
+    <hr/>
+    <div class="text-sm text-zinc-500">
+      <p>&copy; 2026 Shine Chang. All rights reserved.</p>
+      <p>contact at shinec@g.ucla.edu</p>
+    </div>
+  </footer>
+
+  <!-- External JavaScript linked at the bottom for optimized page load speed -->
+  <script src="main.js"></script>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral' });
+  await mermaid.run({ querySelector: '.mermaid' });
+</script>
+</body>
+</html>
+

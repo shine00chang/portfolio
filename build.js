@@ -11,6 +11,29 @@ const buildDir     = join(__dirname, 'docs');
 const srcDir       = join(__dirname, 'src');
 const pagesDir     = join(__dirname, 'src/pages');
 
+// Preserve diagram source as text for Mermaid to render in the browser.
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+marked.use({
+  renderer: {
+    code(token) {
+      if (token.lang?.trim().split(/\s+/)[0] !== 'mermaid') return false;
+      return `<pre class="mermaid not-prose">${escapeHtml(token.text)}</pre>\n`;
+    }
+  }
+});
+
+const mermaidScript = `
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral' });
+  await mermaid.run({ querySelector: '.mermaid' });
+</script>
+`;
+
+
 console.log('template: ', templatePath);
 console.log('build dir: ', buildDir);
 console.log('source dir: ', srcDir);
@@ -122,7 +145,9 @@ async function build() {
 
   // 4. Insert page into template at <content/>
   function template(page) {
-    return app.replace(/<\s*content\s*\/\s*>/g, page);
+    const result = app.replace(/<\s*content\s*\/\s*>/g, () => page);
+    if (!page.includes('<pre class="mermaid not-prose">')) return result;
+    return result.replace(/<\/body>/i, () => mermaidScript + '</body>');
   }
 
   // 5. Get pages and write them
