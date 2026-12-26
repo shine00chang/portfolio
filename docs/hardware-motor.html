@@ -47,6 +47,10 @@
     <h1>Axial Flux Motor</h1>
 <p>I started seeing <a href="https://www.youtube.com/watch?v=3bp78Y_Filc">people</a> make axial flux motors on my feed, 
 so I started looking into what goes into the design and wanted to make one myself.</p>
+<p>I&#39;ll leave some noteworthy analysis notes and some nuggets I found along the way, 
+but I will not hold myself to explaining the underlying science in its closed form.
+I don&#39;t understand it to that level, nor am I good at explaining.</p>
+<p>Analysis code is <a href="https://github.com/shine00chang/motor">here</a>.</p>
 <h3>Scope</h3>
 <p>I did not have a intended application for this motor, but I wanted to do the analysis, and then test it to check my model.
 I&#39;ll need to make a dynamometer next, but not in the scope of this project.</p>
@@ -88,25 +92,23 @@ config:
     }
 ---
 flowchart TD
-  I[Current] --&gt; gauge
-  N[Turns] --&gt; gauge[Wire Gauge]
 
   Geometry --&gt; FEMM[\FEMM/]
   N --&gt; FEMM
-  I --&gt; FEMM
+  I[Supply Voltage &amp; Current] --&gt; FEMM
+  FEMM --&gt; t_bi[Backiron Thickness]
   FEMM --&gt; psi([Flux Linkage]) 
   FEMM --&gt; L([Inductance]) 
-  FEMM --&gt; t_bi[Backiron Thickness]
-  FEMM --&gt; B_g[average gallery air gap flux]
+  FEMM --&gt; B_g[average air gap flux]
 
-  I --&gt; T0
   psi --&gt; T0{{Holding Torque}}
+  I --&gt; T0
   psi --&gt; e([Back EMF])
 
   e --&gt; T{{Motor Torque Curve}}
   L --&gt; T
 
-  B_g --&gt; Fa{{gallery Axial Force}}
+  B_g --&gt; Fa{{Axial Force}}
 
 </pre>
 <p>This is a N-dimension input, M-dimension output function. There is some subset of outputs that are acceptable to us.
@@ -120,6 +122,7 @@ This I call the <code>search</code> step.</p>
 <img src="./gallery/motor-5.png" alt="">
 <img src="./gallery/motor-6.png" alt=""></p>
 <p><strong>Analysis Notes:</strong></p>
+<p>Not a self-contained explanation of the process, but some nuggets that I would find helpful if I were doing it again.</p>
 <p>Flux Linkage:</p>
 <ul>
 <li>Flux linkage is the amount of flux passing through one phase&#39;s coils.</li>
@@ -131,10 +134,35 @@ This I call the <code>search</code> step.</p>
 <li>At some point this EMF makes it so that the supply voltage is no longer capable of driving the maximum current through the coil.</li>
 <li>Naturally, this reduction in current reduces the torque produced.</li>
 <li>Strictly speaking, the flux linkage will decrease as the coils become less powered, but that would require re-simulating at every current, so I skipped it. I assumed the torque was still proportional to the max flux linkage.</li>
-<li>Also, inductance contributes to this problem as well. Its not a simple sum because the phases are actually 90degrees apart. I may attach notes on this later.</li>
+<li>Also, inductance contributes to this problem as well. Its not a simple sum because the phases are actually 90degrees apart.</li>
 <li>Solving for this current at every RPM produces the torque curve.</li>
+<li>The intercepts then give you the <strong>holding torque</strong> and <strong>free speed</strong>.</li>
+<li>Notes on the math below</li>
 </ul>
-<p><strong>Selected Parameters:</strong></p>
+<p>Winding Factor:</p>
+<ul>
+<li>Because of mismatched poles and slots, there is always some flux leakage or flux that doesn&#39;t perfectly flow from pole to slot back to pole. </li>
+<li>Worse still, this loss varies with the instantaneous angle of rotor to stator, so it is not something that is captured by static magnetic simulation.</li>
+<li>This flux loss can be captured by a constant factor, which we call the &quot;winding factor.&quot;</li>
+<li>This is all I know, I didn&#39;t bother learning the deriviation of this, but this is its function as I understand it. It&#39;s a function of pole and slots though.</li>
+</ul>
+<p>Back EMF Deriviation: </p>
+<ul>
+<li>Using phasors!</li>
+<li><code>V = iR + L di/dt + e_mags</code></li>
+<li><code>e_mags = d psi/dt</code>, where psi is the flux linkage. We note,</li>
+<li><code>psi = Psi * exp(jwt)</code>, where <code>w = p * w_mech</code> is the electical frequency (poles x rpm). The justification is left to you &lt;3. So,</li>
+<li><code>e_mags = jw Psi exp(jwt)</code></li>
+<li><code>i = j I exp(jwt)</code>. We note the 90 degree phase between flux linkage and current because torque is generated when the pole of the coils is leading the magnet poles. We note 90 because tangential force is related to sin(phi), and 90 is the maximum. So assembling,</li>
+<li><code>V = j IR exp(jwt) + j^2 wIL exp(jwt) + jw Psi exp(jwt)</code>, trivially,</li>
+<li><code>|V|^2 = (IR - wIL)^2 + (wPsi)^2</code></li>
+<li>Now we know the total EMF our supply needs to counteract. Knowing our supply peak voltage, we can solve for the max frequency at some current.</li>
+<li>We also note, that torque is a function of current, so we can solve for <strong>max frequency for some torque</strong>. Which gives us the motor curve!</li>
+</ul>
+<p>Here is my FEMM setup. Nothing particularly special here.
+Do note that pyFEMM is a package that allows you to control FEMM headlessly, which is EXTREMELY helpful for automated analysis.
+<img src="./static/motor-7.png" width="400px"></p>
+<h3>Selected Parameters</h3>
 <ul>
 <li>Radius = 50mm</li>
 <li>Coil thickness = 10mm</li>
@@ -163,10 +191,10 @@ Few things worth noting:</p>
 <li>Worried about fits (which may mess up the precious air gap) So I designed the printed parts to not sit flush on its neighboring parts but only have a few points of contact that locates.</li>
 <li>I will rely on adhesives for magnet, coil, and backiron assembly.</li>
 </ul>
-<div class="flex overflow-x-scroll overflow-x-hidden w-full" >
-<img src="./gallery/motor-1.png" width="400">
-<img src="./gallery/motor-2.png" width="400">
-<img src="./gallery/motor-3.png" width="400">
+<div class="flex w-full items-start" >
+<img src="./gallery/motor-1.png" class="flex-1 min-w-0 h-auto">
+<img src="./gallery/motor-2.png" class="flex-1 min-w-0 h-auto">
+<img src="./gallery/motor-3.png" class="flex-1 min-w-0 h-auto">
 </div><h3>Build</h3>
 <p>Still working on building it! Soon:tm:</p>
 

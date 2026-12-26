@@ -44,13 +44,205 @@
   <main class="min-h-[70vh] text-sm prose dark:prose-invert max-w-none">
   <!-- Inject marked.parse(...) output here -->
 </article>
-    <h1 class="text-xl font-bold">
-  Wire bonded Cell Module Design
-</h1>
-
-Coming Soon!
-
-In the mean time, check out <a href="https://webthesis.biblio.polito.it/12010/1/tesi.pdf">Polytechnic University at Turin's papers</a>
+    <h1>Formula SAE EV Powertrain Sizing</h1>
+<h2>Problem Statement</h2>
+<p>We want to know the optimal powertrain design.
+I say &quot;design&quot; as in high-level choices, like pack config and cell selection. 
+Let&#39;s just assume that any cell we want to use, we can find a feasible physical arrangement for them. LOL.</p>
+<p>Often we are told to &quot;start with requirements,&quot; and while that is convenient in its stability, its rigidity also makes it so that
+tradeoffs aren&#39;t properly analyzed.
+Instead, I propose that we instead name all the axes of &quot;performance&quot; that we want to consider.
+From there, certain axes have strict &quot;requirements,&quot; such as hitting 80kW for example.
+But some axes cannot be constrained this simply.
+For example, weight and capacity are optimally always the lowest they can be, 
+but these two are coupled and the solution to the tradeoff is not obvious.</p>
+<p>Lets formalize the process of design selection before we continue. </p>
+<h2>Modeling the modeling</h2>
+<p>I always consider design as a two-part problem. Your design&#39;s performance is always deterministic from your design parameter selection.
+Assuming performance and parameters can be quantified, we say <strong>performance is some function F(X) -&gt; Y</strong>. 
+We note that the parameter X is a N-dimensional vector. Similarly, the performance output Y is a M-dimensional vector.</p>
+<p>In more common terms, this function F is our &quot;simulator,&quot; it tells us how some combination will perform.
+Half of the design problem is formulating this function, to the highest resolution and accuracy.</p>
+<p>The first half tells us what tradeoffs are possible, and quantifies them. It doesn&#39;t answer <em>which</em> tradeoff is optimal.
+That is, from the set of possible performances Set_Y, we need tofind the most &quot;ideal&quot; performance.
+We do this formally by <strong>defining another function G(Y) -&gt; Z, where Z is a single, scalar &quot;score.&quot;</strong>
+Essentially, this is a score function that tells us how good some performance is.</p>
+<p>Putting these two together, <code>H(X) = F(G(X)) -&gt; Z</code> becomes a N to 1 axes function that tells us how good some combination of choices is.
+Assuming F and G are accurate, if we can optimize this function H, then we can say with certainty we have the &quot;best&quot; design.
+The naive solution to this problem is to brute-force try every combination of X that we can do, and find the maximum from that meshgrid.
+I call this the <strong>search</strong> step.</p>
+<p>Of course, I say all this not to trivialize finding the functions F and G (more F than G honestly),
+but to explain the formalization of the problem.</p>
+<p>In the case of formula SAE powertrain work, our main concern is really endurance and endurance score.
+As long as we can hit the maximum 80kW and stay light, there&#39;s not much we can do to help the other events.
+So, G is actually just the endurance score function.</p>
+<p>F is a lot more complicated.
+We have to first find car properties from the parameters, then combine it with our driving pace to figure out how fast and how much energy we&#39;ll really consume.
+Only with those two numbers can we find the score.
+So as it turns out, driving pace is part of our parameter space.</p>
+<p>Before modeling, we first identify the input and intermediate axes.</p>
+<pre class="mermaid not-prose">flowchart LR
+  design[Design Parameters] --&gt; PT[Powertrain]
+  driver[Driver Pace] --&gt; sim
+  subgraph F
+  car --&gt;sim[Lap Simulation]
+  PT --&gt;sim
+  track --&gt;sim 
+  sim --&gt;lap[Lap]
+  end
+  lap --&gt;performance[Performance]
+  performance --&gt;|G| score[Score]</pre>
+<h2>Return to Problem Statement</h2>
+<p>Now that we have a better mental model of how this is going to go, we can start naming the relevant metrics.
+With the list, we can then begin to think about how we can transform one into the other via math and simulation.</p>
+<p>Design Parameters (Input):</p>
+<ul>
+<li>S-count</li>
+<li>P-count</li>
+<li>Cell Capacity</li>
+<li>Cell Max Discharge Amperage</li>
+<li>Cell Max Charge Amperage</li>
+<li>Cell Weight</li>
+<li>Cell DCIR</li>
+</ul>
+<p>Performance Metrics (Output): </p>
+<ul>
+<li>Endurance Score</li>
+</ul>
+<p>Car Properties (Intermediate):</p>
+<ul>
+<li>Traction Limit (Strictly speaking, a GGV curve. I justed assumed an oval)</li>
+<li>Drag Coefficient</li>
+<li>Drivetrain Efficiency</li>
+<li>Weight</li>
+<li>Drive Ratio</li>
+<li>Rolling Resistance</li>
+</ul>
+<p>Powertrain Properties (Intermediate):</p>
+<ul>
+<li>Peak Power</li>
+<li>Peak Regeneration Power</li>
+<li>Pack IR</li>
+<li>Capacity</li>
+<li>Weight</li>
+</ul>
+<p>Pace Properties (Intermediate):</p>
+<ul>
+<li>Max Brake Gs</li>
+<li>Max Accel Gs</li>
+<li>Max speed</li>
+<li>Max Regen*</li>
+</ul>
+<p>*Using max regen is obviously optimal, but our team has some problems with getting regen to work properly, along with EMI problems.
+So its utilization is something that isn&#39;t clear, and our dependence on it should be analyzed too.</p>
+<p>Lap Properties (Outputs, but not captured by G(Y). Still consequential):</p>
+<ul>
+<li>RMS current (conductor sizing)</li>
+<li>Energy consumed</li>
+<li>Pack heat (cooling sizing)</li>
+<li>Motor heat</li>
+<li>Inverter heat</li>
+</ul>
+<h2>Function F</h2>
+<p>Recall the flow chart in the second section. 
+Each arrow is essentially a transform from one vector to another. 
+I&#39;ll explain each and how I implemented it.</p>
+<h3>Parameters to Powertrain</h3>
+<p>This is a pretty simple mapping</p>
+<ul>
+<li>Peak Power: <code>(V_OCV - I x R_pack) x I</code></li>
+<li>Peak Regeneration Power: P * Cell Charge Current * S * Cell Voltage (inefficiencies should not be applied here)</li>
+<li>Capacity: S x P x Cell capacity</li>
+<li>Pack IR: S x P x DCIR</li>
+<li>Weight: S x P x Cell Weight + Container Mass (historically ~13lb) + Electronics Enclosure Mass (~5lb)</li>
+</ul>
+<p>Peak power has the problem of accounting for voltage drop at high current, we&#39;ve called this &quot;voltage sag.&quot;
+For our purposes, we model the cell as a voltage source and a resistor with its DCIR. 
+The cell engineers will tell you there are more advanced models for it, such as 1RC or 2RC.
+Read up on those if you are interested! We will stick to DCIR for our uses, since it is more conservative.</p>
+<p>Essentially, <code>P_output = (V_OCV - I x R_pack) x I</code> where V_OCV = S x Cell voltage, I = P x Cell Discharge Current.
+OCV means open-circuit voltage. </p>
+<h3>Car, Powertrain, Track, Pace to Lap. &quot;Lapsim&quot;</h3>
+<p>Car properties are grabbed from other subteams&#39; analysis. We&#39;ll trust them.
+Track is just the endurance track, which is <em>generally</em> constant year-to-year.
+How you digitize a track is up to the Lapsim implementation. </p>
+<p>This is the bulk of the work. We are essentially simulating a driver, car, in a lap.
+This is obviously a HIGHLY complicated simulation,
+and there are BIG pieces of software out there that tries to do this as perfectly as possible.
+We don&#39;t want to use driving sims because we want to simulate the driver as well.
+Otherwise, if we want to search 100 points we&#39;ll need our driver to drive 100 times! and at different, quantifiable paces.
+There are software that finds the &quot;optimal&quot; lap for some parameters, one such is &quot;Optimum Lap&quot; by OptimumG.
+But it can&#39;t be driven headlessly via CLI or API, and as far as I know the algorithm is fairly simple.
+Let&#39;s discuss how its implemented.</p>
+<p><strong>Lapsim</strong>:</p>
+<pre class="mermaid not-prose">flowchart LR
+    track["Track:&lt;br/&gt;Points[i]"]--&gt;race["Racing Line:&lt;br/&gt;Curvature[i]&lt;br/&gt;Length[i]"]
+    race--&gt;speed["Speed Limit[i]&lt;br/&gt;Distance Between[i]"]
+    speed--&gt;|time stepping|output["Position(t)&lt;br/&gt;Speed(t)&lt;br/&gt;Acceleration(t)"]</pre>
+<p><strong>Track Sim:</strong></p>
+<ul>
+<li>Given track geometry and tire ellipse, find racing line. Non trivial, notes below.</li>
+<li>Given racing line, find maximum longitudinal speed via instantenous curvature and lateral acceleration limit.</li>
+<li>Time-step over track,<ul>
+<li>At each instance, determine maximum longitudinal acceleration where all following speed limits are satisfiable. </li>
+<li>i.e. at point i, there is enough braking distance to slow down to point i+1&#39;s limit, and that at this speed, it can slow down to point i+2&#39;s limit, etc.</li>
+</ul>
+</li>
+<li>Finally, we have a time series of distance, speed, acceleration (x, x&#39;, x&#39;&#39;).</li>
+</ul>
+<p><strong>Racing Line</strong>:</p>
+<ul>
+<li>This part makes or breaks the whole simulator. There is a lot of correlation work that needs to be done between this and the other.</li>
+<li>I&#39;m not a driver, FYI</li>
+<li>Lets section the track into &quot;straights&quot; and &quot;turns&quot;, storing their length, radius, and turn direction.</li>
+<li><strong>If there is a straight-turn-straight section, we should enter wide and exit wide</strong>. There are some nuances though<ul>
+<li>If the straight sections aren&#39;t long, it&#39;d be impossible to switch from inside to outside. Think like a chicane.</li>
+</ul>
+</li>
+<li><strong>If there is a chicane, find the largest radius turns tangent to each other where their ends are tangent to the chicane entry and exit.</strong><ul>
+<li>I was able to do the math for a symmetrical chicane, but I didn&#39;t know how to generalize it to a asymmetric one. I just used AI results for this LOL. The lines looks like they make sense.</li>
+</ul>
+</li>
+</ul>
+<div class="flex w-full items-start" >
+<img src="./static/battery-1.png" class="flex-1 min-w-0 h-auto">
+<img src="./static/battery-2.png" class="flex-1 min-w-0 h-auto">
+</div><h3>Lap to Performance</h3>
+<ul>
+<li>Given x, x&#39;, x&#39;&#39;, assuming no scrub and slip, motor torque, RPM and mechanical power can be found trivially.</li>
+<li>From the motor efficiency surface and inverter &amp; transmission efficiencies, we can find the electrical power deployed.<ul>
+<li>The efficienies have to be applied the other way around for regeneration! (negative mechanical power)</li>
+</ul>
+</li>
+<li>Given electrical power, pack voltage and current can be solved for, assuming the pack as a voltage source and resistor. <ul>
+<li><code>P_output = (V_OCV - I x R_pack) x I</code>. See <em>parameters to powertrain</em>.</li>
+</ul>
+</li>
+<li>Given power, energy can be integrated.</li>
+<li>Using current and DCIR, pack heat can be found.</li>
+<li>Using motor efficiency, motor heat can be found. Same for inverter.</li>
+</ul>
+<h3>Performance to Points</h3>
+<p>This follows FSAE&#39;s formula for endurance score. It&#39;s cut up to three sections:</p>
+<ul>
+<li>Laps: How many laps you completed +3 for getting half way. Max 25.</li>
+<li>Lap Time: Lap time normalized to top runner. Max 250.</li>
+<li>Efficiency: Energy over lap time normalized to top runner. Max 100.</li>
+</ul>
+<h2>Results &amp; Selection</h2>
+<p>Todo. Lmao.</p>
+<h2>Correlation Efforts</h2>
+<p>The powertrain model is pretty simple, and the point-mass vehicle simulation is probably okay (Tesla VD engineers recommended this method, and afaik a lot of teams and softwares simulate in this way too.)
+The main concern is the racing line generation. Are we driving like a human?</p>
+<p>I often joke that I am trying to replace Tyler (our really good driver) with robots :robots:.</p>
+<p>In any case, the goal is to make the generated racing line as similar to Tyler&#39;s chosen line as possible.
+I&#39;ve asked him to export his Assetto Corsa lap on the endurance track so I can draw them on top of each other to check.</p>
+<p>Still working on correlating</p>
+<h2>Limitations, Next Steps</h2>
+<h2>References</h2>
+<ul>
+<li><a href="https://webthesis.biblio.polito.it/12010/1/tesi.pdf">Polytechnic University at Turin&#39;s Paper</a></li>
+</ul>
 
   </main>
 
@@ -65,6 +257,12 @@ In the mean time, check out <a href="https://webthesis.biblio.polito.it/12010/1/
 
   <!-- External JavaScript linked at the bottom for optimized page load speed -->
   <script src="main.js"></script>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral' });
+  await mermaid.run({ querySelector: '.mermaid' });
+</script>
 </body>
 </html>
 
